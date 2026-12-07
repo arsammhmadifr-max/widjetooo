@@ -10,8 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - name: Unzip project
-        run: unzip -o arz_saat.zip -d ./my_project
+      - name: Unzip project (Auto-detect zip file)
+        run: |
+          ZIP_FILE=$(find . -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No zip file found!"
+            exit 1
+          fi
+          echo "Found zip file: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d ./my_project
         
       - name: Find project root
         run: |
@@ -26,13 +33,11 @@ jobs:
           
       - uses: subosito/flutter-action@v2
 
-      # اول ساختار قدیمی رو ارتقا میدیم
       - name: Upgrade old Android project
         run: |
           cd $PROJECT_DIR
           flutter create .
           
-      # بعد پکیج‌ها رو دریافت میکنیم
       - name: Get dependencies
         run: |
           cd $PROJECT_DIR
