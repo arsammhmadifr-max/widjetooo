@@ -2,21 +2,48 @@ name: Build APK
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      
+      - name: Unzip project
+        run: unzip -o arz_saat.zip -d ./my_project
+        
+      - name: Find project root
+        run: |
+          PUBSPEC_PATH=$(find ./my_project -name "pubspec.yaml" | head -n 1)
+          PROJECT_DIR=$(dirname "$PUBSPEC_PATH")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
+          
       - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.19.0'
-      - run: flutter pub get
-      - run: flutter build apk --release
+
+      # اول ساختار قدیمی رو ارتقا میدیم
+      - name: Upgrade old Android project
+        run: |
+          cd $PROJECT_DIR
+          flutter create .
+          
+      # بعد پکیج‌ها رو دریافت میکنیم
+      - name: Get dependencies
+        run: |
+          cd $PROJECT_DIR
+          flutter pub get
+          
+      - name: Build APK
+        run: |
+          cd $PROJECT_DIR
+          flutter build apk --release
+          
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
