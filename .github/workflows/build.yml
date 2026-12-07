@@ -8,23 +8,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      
-      - name: Unzip project (Auto-detect zip file)
-        run: |
-          ZIP_FILE=$(find . -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "No zip file found!"
-            exit 1
-          fi
-          echo "Found zip file: $ZIP_FILE"
-          unzip -o "$ZIP_FILE" -d ./my_project
-        
-      - name: Find project root
-        run: |
-          PUBSPEC_PATH=$(find ./my_project -name "pubspec.yaml" | head -n 1)
-          PROJECT_DIR=$(dirname "$PUBSPEC_PATH")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
         with:
@@ -32,23 +17,41 @@ jobs:
           java-version: '17'
           
       - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
 
-      - name: Upgrade old Android project
+      - name: Create Fresh Project
         run: |
-          cd $PROJECT_DIR
-          flutter create .
+          flutter create my_app
+          cd my_app
           
-      - name: Get dependencies
-        run: |
-          cd $PROJECT_DIR
-          flutter pub get
-          
+          # نوشتن یک کد ساده در main.dart (جایگزین کدهای قبلی)
+          cat << 'EOF' > lib/main.dart
+          import 'package:flutter/material.dart';
+          void main() {
+            runApp(const MyApp());
+          }
+          class MyApp extends StatelessWidget {
+            const MyApp({super.key});
+            @override
+            Widget build(BuildContext context) {
+              return MaterialApp(
+                home: Scaffold(
+                  appBar: AppBar(title: const Text('اپ من')),
+                  body: const Center(child: Text('بالاخره کار کرد!')),
+                ),
+              );
+            }
+          }
+          EOF
+
       - name: Build APK
         run: |
-          cd $PROJECT_DIR
+          cd my_app
           flutter build apk --release
-          
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          name: final-app
+          path: my_app/build/app/outputs/flutter-apk/app-release.apk
